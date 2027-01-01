@@ -32,6 +32,7 @@ dev = [
     "ruff",
     "ty",
     "pytest",
+    "pytest-cov",
     "pytest-ruff",
     "pytest-ty",
     "pytest-mock",
@@ -47,8 +48,8 @@ build-backend = "setuptools.build_meta"
 [tool.uv]
 package = true
 
-[tool.pytest.ini_options]
-addopts = ["--ty", "--ruff", "--ruff-format"]
+[tool.pytest]
+addopts = ["--cov", "--ty", "--ruff", "--ruff-format"]
 
 [tool.ruff]
 line-length = 120
