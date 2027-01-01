@@ -1,4 +1,4 @@
-FROM python:3.15-slim
+FROM python:3.15-slim AS base
 
 # ffmpeg for audio processing
 RUN apt-get update && \
@@ -17,6 +17,11 @@ COPY chapterss/ ./chapterss/
 
 # Install dependencies using uv
 RUN uv sync --frozen --no-dev
+
+FROM base AS test
+RUN uv sync --frozen && uv run pytest
+
+FROM base AS production
 
 # Expose FastAPI port
 EXPOSE 8000
