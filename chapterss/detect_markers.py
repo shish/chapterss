@@ -2,7 +2,6 @@ import argparse
 import logging
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List
 
 import librosa
 import numpy as np
@@ -40,19 +39,19 @@ def load_audio_features(path: Path, sr: int = 22050, hop_length: int = 512) -> t
 
 def detect_markers(
     audio_path: Path,
-    marker_paths: Dict[str, Path],
+    marker_paths: dict[str, Path],
     threshold: float = 0.75,
     min_gap: float = 8.0,
-) -> List[Marker]:
+) -> list[Marker]:
     log.debug(f"Detecting {len(marker_paths)} markers in {audio_path}...")
 
     hop: int = 512
     sr: int = 22050
 
     log.debug("Loading audio features for main audio...")
-    audio_features, audio_dur = load_audio_features(audio_path, sr=sr, hop_length=hop)
+    audio_features, _audio_dur = load_audio_features(audio_path, sr=sr, hop_length=hop)
 
-    all_detections: List[Marker] = []
+    all_detections: list[Marker] = []
 
     # Process each marker type
     for marker_name, marker_path in marker_paths.items():
@@ -60,7 +59,7 @@ def detect_markers(
         marker_features, marker_dur = load_audio_features(marker_path, sr=sr, hop_length=hop)
 
         # Compute correlation for each feature dimension and average
-        correlations: List[NDArray[np.floating]] = []
+        correlations: list[NDArray[np.floating]] = []
         for i in range(audio_features.shape[0]):
             corr = correlate(audio_features[i], marker_features[i], mode="valid")
             # Normalize each dimension
@@ -87,7 +86,7 @@ def detect_markers(
     # Sort by time
     log.debug(f"Deduplicating {len(all_detections)} markers...")
     all_detections.sort(key=lambda x: x.time)
-    cleaned: List[Marker] = []
+    cleaned: list[Marker] = []
     for marker in all_detections:
         if not cleaned or abs(marker.time - cleaned[-1].time) > min_gap:
             cleaned.append(marker)
@@ -101,18 +100,18 @@ def detect_markers(
 
 def detect_marked_chapters(
     audio_path: Path,
-    marker_paths: Dict[str, Path],
+    marker_paths: dict[str, Path],
     threshold: float = 0.75,
     min_gap: float = 8.0,
     intro_threshold: float = 2.0,
-) -> List[Chapter]:
+) -> list[Chapter]:
     audio_duration = librosa.get_duration(path=audio_path)
     markers = detect_markers(audio_path, marker_paths, threshold, min_gap)
 
     if not markers:
         return []
 
-    chapters: List[Chapter] = []
+    chapters: list[Chapter] = []
 
     # Add intro chapter if there's significant time before the first marker
     if markers[0].time > intro_threshold:
@@ -146,7 +145,7 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     logging.getLogger("chapterss").setLevel(log_level)
 
-    marker_paths: Dict[str, Path] = {}
+    marker_paths: dict[str, Path] = {}
 
     for marker in sorted(args.markers.glob("*")):
         name: str = marker.stem
@@ -160,7 +159,7 @@ def main() -> None:
     log.debug(f"Loading audio: {args.audio}")
     log.debug(f"Markers to detect: {', '.join(marker_paths.keys())}")
 
-    markers: List[Marker] = detect_markers(args.audio, marker_paths, args.threshold, args.min_gap)
+    markers: list[Marker] = detect_markers(args.audio, marker_paths, args.threshold, args.min_gap)
 
     print(f"Found {len(markers)} markers:")
     for marker in markers:

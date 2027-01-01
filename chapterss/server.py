@@ -5,7 +5,7 @@ import re
 import tempfile
 import time
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any
 from urllib.parse import urlparse
 
 import feedparser
@@ -125,24 +125,24 @@ def safe_http_get(url: str, max_size: int, target_path: Path, timeout: int = REQ
 
     except requests.RequestException as e:
         log.error(f"HTTP request failed for {url}: {e}")
-        raise HTTPException(status_code=502, detail=f"Failed to fetch resource: {str(e)}")
+        raise HTTPException(status_code=502, detail=f"Failed to fetch resource: {e!s}")
 
 
 @app.get("/list")
-def list_podcasts() -> Dict[str, List[str]]:
+def list_podcasts() -> dict[str, list[str]]:
     """List all available podcasts by scanning for config.yaml files."""
     config_dir: Path = Path("config").resolve()
     if not config_dir.exists():
         return {"podcasts": []}
 
-    podcasts: List[str] = []
+    podcasts: list[str] = []
     for config_file in config_dir.glob("*/config.yaml"):
         podcasts.append(config_file.parent.name)
 
     return {"podcasts": podcasts}
 
 
-def podcast_config(podcast_id: str) -> Dict[str, Any]:
+def podcast_config(podcast_id: str) -> dict[str, Any]:
     """Load and validate podcast configuration."""
     podcast_id = validate_podcast_id(podcast_id)
 
@@ -167,12 +167,12 @@ def podcast_config(podcast_id: str) -> Dict[str, Any]:
         validate_url(config["source_rss"])
     except ValueError as e:
         log.error(f"Invalid source_rss URL for {podcast_id}: {e}")
-        raise HTTPException(status_code=500, detail=f"Invalid source RSS URL: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Invalid source RSS URL: {e!s}")
 
     return config
 
 
-def fetch_feed(podcast_id: str, config: Dict[str, Any]) -> Path:
+def fetch_feed(podcast_id: str, config: dict[str, Any]) -> Path:
     """
     Fetch and cache the original RSS feed.
     Returns the path to the cached feed file.
@@ -201,7 +201,7 @@ def fetch_feed(podcast_id: str, config: Dict[str, Any]) -> Path:
 def rss(podcast_id: str, request: Request) -> FileResponse:
     """Serve RSS feed with modified enclosure URLs."""
     podcast_id = validate_podcast_id(podcast_id)
-    config: Dict[str, Any] = podcast_config(podcast_id)
+    config: dict[str, Any] = podcast_config(podcast_id)
 
     data_dir: Path = Path("data").resolve()
 
@@ -213,9 +213,7 @@ def rss(podcast_id: str, request: Request) -> FileResponse:
 
     # Refresh chapped feed if it doesn't exist or is older than original
     should_refresh_chapped = False
-    if not chapped.exists():
-        should_refresh_chapped = True
-    elif original.exists() and chapped.stat().st_mtime < original.stat().st_mtime:
+    if not chapped.exists() or original.exists() and chapped.stat().st_mtime < original.stat().st_mtime:
         should_refresh_chapped = True
 
     if should_refresh_chapped:
@@ -276,7 +274,7 @@ def audio(podcast_id: str, episode_id: str) -> FileResponse:
     """Serve audio file with chapters."""
     podcast_id = validate_podcast_id(podcast_id)
     episode_id = validate_episode_id(episode_id)
-    config: Dict[str, Any] = podcast_config(podcast_id)
+    config: dict[str, Any] = podcast_config(podcast_id)
 
     data_dir: Path = Path("data").resolve()
     config_dir: Path = Path("config").resolve()
@@ -290,7 +288,7 @@ def audio(podcast_id: str, episode_id: str) -> FileResponse:
         try:
             feed_content: bytes = cached_feed.read_bytes()
             feed: feedparser.FeedParserDict = feedparser.parse(feed_content)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             log.error(f"Failed to read cached RSS feed: {e}")
             raise HTTPException(status_code=500, detail="Failed to read cached RSS feed")
 
@@ -299,15 +297,14 @@ def audio(podcast_id: str, episode_id: str) -> FileResponse:
             entry_id: str = entry.get("id", entry.get("link", ""))
             safe_entry_id: str = re.sub(r"[^a-zA-Z0-9_.-]", "_", entry_id)
 
-            if entry_id == episode_id or safe_entry_id == episode_id:
-                if entry.get("enclosures"):
-                    url: str = entry.enclosures[0].href
-                    try:
-                        safe_http_get(url, MAX_AUDIO_SIZE, target_path=original)
-                        break
-                    except Exception as e:
-                        log.error(f"Failed to fetch audio: {e}")
-                        raise HTTPException(status_code=502, detail="Failed to fetch audio file")
+            if (entry_id == episode_id or safe_entry_id == episode_id) and entry.get("enclosures"):
+                url: str = entry.enclosures[0].href
+                try:
+                    safe_http_get(url, MAX_AUDIO_SIZE, target_path=original)
+                    break
+                except Exception as e:  # noqa: BLE001
+                    log.error(f"Failed to fetch audio: {e}")
+                    raise HTTPException(status_code=502, detail="Failed to fetch audio file")
         else:
             raise HTTPException(status_code=404, detail="Episode not found")
 
