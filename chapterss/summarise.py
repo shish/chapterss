@@ -35,7 +35,7 @@ def summarise(text: str, max_words: int = 10, api_key: str | None = None) -> str
 
     block = response.content[0]
     if not isinstance(block, TextBlock):
-        raise ValueError(f"Unexpected response format from Anthropic API: {response.content}")
+        raise TypeError(f"Unexpected response format from Anthropic API: {response.content}")
     summary = block.text.strip()
     log.debug(f"Summary: {summary}")
     return summary

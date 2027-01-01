@@ -2,7 +2,6 @@
 
 import subprocess
 from pathlib import Path
-from unittest.mock import MagicMock
 
 import pytest
 from pytest_mock import MockerFixture
@@ -369,4 +368,4 @@ class TestProcessEpisode:
         assert "intro" in marker_paths
         assert "chapter-1" in marker_paths
         # Special characters should be removed
-        assert not any("@" in name or "#" in name or "$" in name for name in marker_paths.keys())
+        assert not any("@" in name or "#" in name or "$" in name for name in marker_paths)

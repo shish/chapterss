@@ -3,8 +3,6 @@
 from pathlib import Path
 from unittest.mock import MagicMock
 
-import pytest
-import srt
 from pytest_mock import MockerFixture
 
 from chapterss.extract_clips import extract_clips

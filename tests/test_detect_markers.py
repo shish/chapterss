@@ -3,11 +3,9 @@
 from pathlib import Path
 
 import numpy as np
-import pytest
 from pytest_mock import MockerFixture
 
 from chapterss.detect_markers import (
-    Chapter,
     Marker,
     detect_marked_chapters,
     detect_markers,

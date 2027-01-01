@@ -2,7 +2,6 @@ import argparse
 import logging
 import subprocess
 from pathlib import Path
-from typing import Dict, List, Optional
 
 from .detect_markers import Chapter, detect_marked_chapters
 from .summarise import summarise as summarise_func
@@ -11,7 +10,7 @@ from .transcribe import transcribe as transcribe_func
 log: logging.Logger = logging.getLogger(__name__)
 
 
-def write_ffmpeg_metadata(chapters: List[Chapter], output_path: Path) -> None:
+def write_ffmpeg_metadata(chapters: list[Chapter], output_path: Path) -> None:
     """Write chapter metadata in FFmpeg format."""
     with open(output_path, "w") as f:
         f.write(";FFMETADATA1\n")
@@ -63,7 +62,7 @@ def process_episode(
     min_gap: float = 8.0,
     transcribe: bool = False,
     summarise: bool = False,
-) -> Optional[Path]:
+) -> Path | None:
     """
     Process a podcast episode: detect markers and embed chapters.
 
@@ -82,7 +81,7 @@ def process_episode(
     if not markers_folder.is_dir():
         raise ValueError(f"Markers path must be a directory: {markers_folder}")
 
-    marker_paths: Dict[str, Path] = {}
+    marker_paths: dict[str, Path] = {}
     allowed_extensions: set[str] = {".wav", ".mp3", ".flac", ".ogg", ".m4a"}
 
     for audio_file in sorted(markers_folder.glob("*")):
@@ -98,7 +97,7 @@ def process_episode(
 
     log.debug(f"Loaded {len(marker_paths)} markers: {', '.join(marker_paths.keys())}")
 
-    chapters: List[Chapter] = detect_marked_chapters(audio_path, marker_paths, threshold=threshold, min_gap=min_gap)
+    chapters: list[Chapter] = detect_marked_chapters(audio_path, marker_paths, threshold=threshold, min_gap=min_gap)
 
     if transcribe:
         for chapter in chapters:
