@@ -28,8 +28,8 @@ server = "chapterss.server:main"
 
 [dependency-groups]
 dev = [
-    "mypy",
     "ruff",
+    "ty",
     "pytest",
     "pytest-mock",
     "scipy-stubs>=1.18.1.1",
@@ -43,9 +43,6 @@ build-backend = "setuptools.build_meta"
 
 [tool.uv]
 package = true
-
-[tool.mypy]
-disable_error_code = ["import-untyped"]
 
 [tool.ruff]
 line-length = 120

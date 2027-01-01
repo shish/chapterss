@@ -25,7 +25,6 @@ def summarise(text: str, max_words: int = 10, api_key: str | None = None) -> str
     response = client.messages.create(
         model="claude-3-haiku-20240307",
         max_tokens=100,
-        temperature=0.7,
         messages=[
             {
                 "role": "user",
